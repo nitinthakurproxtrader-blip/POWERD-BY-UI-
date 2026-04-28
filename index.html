@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI CORE</title>
+<style>
+body {
+  background: black;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+h1 {
+  color: #00ffcc;
+}
+.big { color: cyan; }
+.small { color: pink; }
+
+table {
+  width: 90%;
+  margin: auto;
+  border-collapse: collapse;
+}
+td, th {
+  padding: 10px;
+}
+.win { color: lime; }
+.loss { color: red; }
+</style>
+</head>
+
+<body>
+
+<h1>AI CORE</h1>
+
+<h2 id="period">Loading...</h2>
+<h1 id="prediction">--</h1>
+
+<table border="1">
+<thead>
+<tr>
+<th>PERIOD</th>
+<th>PRED</th>
+<th>NUM</th>
+<th>STATUS</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+
+<script>
+
+let lastPeriod = null;
+let lastPrediction = null;
+let sessionData = [];
+
+function predict(num){
+  return num >= 5 ? "BIG" : "SMALL";
+}
+
+async function fetchData(){
+  let res = await fetch("https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json");
+  let data = await res.json();
+
+  let latest = data.data.list[0];
+  let period = latest.issueNumber;
+  let number = parseInt(latest.number);
+
+  document.getElementById("period").innerText = "PERIOD: " + period;
+
+  let currentPrediction = predict(number);
+
+  document.getElementById("prediction").innerText = currentPrediction;
+  document.getElementById("prediction").className =
+    currentPrediction === "BIG" ? "big" : "small";
+
+  // 👉 First load
+  if(lastPeriod === null){
+    lastPeriod = period;
+    lastPrediction = currentPrediction;
+    return;
+  }
+
+  // 👉 New period detect
+  if(period !== lastPeriod){
+
+    let actual = predict(number);
+    let status = (lastPrediction === actual) ? "WIN" : "LOSS";
+
+    sessionData.unshift({
+      period: lastPeriod,
+      pred: lastPrediction,
+      num: number,
+      status: status
+    });
+
+    updateTable();
+
+    lastPeriod = period;
+    lastPrediction = currentPrediction;
+  }
+}
+
+function updateTable(){
+  let tbody = document.getElementById("tableBody");
+  tbody.innerHTML = "";
+
+  sessionData.slice(0,10).forEach(row=>{
+    tbody.innerHTML += `
+      <tr>
+        <td>${row.period}</td>
+        <td>${row.pred}</td>
+        <td>${row.num}</td>
+        <td class="${row.status === 'WIN' ? 'win':'loss'}">${row.status}</td>
+      </tr>
+    `;
+  });
+}
+
+setInterval(fetchData, 5000);
+
+</script>
+
+</body>
+</html>
